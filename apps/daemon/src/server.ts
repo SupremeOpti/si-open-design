@@ -421,6 +421,11 @@ function createSseErrorPayload(code, message, init = {}) {
 }
 
 const UPLOAD_DIR = path.join(os.tmpdir(), 'od-uploads');
+// multer >= 2.3 caps the numeric index accepted in bracketed multipart field
+// names (`items[4294967294]`), which otherwise forces append-field to allocate
+// a huge sparse array and pins the event loop (GHSA-535w-7cp7-47q4). No
+// daemon route uses indexed field names, so allow only index 0.
+const FIELD_ARRAY_INDEX_LIMIT = 0;
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
 
@@ -436,7 +441,7 @@ const upload = multer({
       );
     },
   }),
-  limits: { fileSize: 20 * 1024 * 1024 },
+  limits: { fileSize: 20 * 1024 * 1024, fieldArrayIndexLimit: FIELD_ARRAY_INDEX_LIMIT },
 });
 
 const importUpload = multer({
@@ -451,7 +456,7 @@ const importUpload = multer({
       );
     },
   }),
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: 100 * 1024 * 1024, fieldArrayIndexLimit: FIELD_ARRAY_INDEX_LIMIT },
 });
 
 // Project-scoped multi-file upload. Lands files directly in the project
@@ -469,7 +474,7 @@ const projectUpload = multer({
       }
     },
     filename: (_req, file, cb) => {
-      // multer@1 hands us latin1-decoded multipart filenames; restore the
+      // multer (verified on 2.5.0) hands us latin1-decoded multipart filenames; restore the
       // original UTF-8 so the response (and the on-disk name) preserves
       // non-ASCII characters instead of mangling them. Then run the
       // shared sanitiser and prepend a base36 timestamp so multiple
@@ -479,7 +484,7 @@ const projectUpload = multer({
       cb(null, `${Date.now().toString(36)}-${safe}`);
     },
   }),
-  limits: { fileSize: 200 * 1024 * 1024 },  // 200MB — covers the largest design assets we expect (PPTX/PDF/raw images)
+  limits: { fileSize: 200 * 1024 * 1024, fieldArrayIndexLimit: FIELD_ARRAY_INDEX_LIMIT },  // 200MB — covers the largest design assets we expect (PPTX/PDF/raw images)
 });
 
 function handleProjectUpload(req, res, next) {
@@ -502,6 +507,7 @@ function sendMulterError(res, err) {
       LIMIT_FIELD_KEY: 400,
       LIMIT_FIELD_VALUE: 400,
       LIMIT_FIELD_COUNT: 400,
+      LIMIT_FIELD_ARRAY_INDEX: 400,
     };
     const errorByCode = {
       LIMIT_FILE_SIZE: 'file too large',
@@ -511,6 +517,7 @@ function sendMulterError(res, err) {
       LIMIT_FIELD_KEY: 'field name too long',
       LIMIT_FIELD_VALUE: 'field value too long',
       LIMIT_FIELD_COUNT: 'too many form fields',
+      LIMIT_FIELD_ARRAY_INDEX: 'invalid field name',
     };
     const status = statusByCode[code] ?? 400;
     const message = errorByCode[code] ?? 'upload failed';

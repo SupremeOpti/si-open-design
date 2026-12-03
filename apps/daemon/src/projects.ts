@@ -304,7 +304,7 @@ export function sanitizeName(raw) {
   return cleaned || `file-${Date.now()}`;
 }
 
-// multer@1 decodes multipart filenames as latin1, which mangles any
+// multer (still true on 2.x) decodes multipart filenames as latin1, which mangles any
 // UTF-8 bytes (Chinese, Japanese, Cyrillic, ...) the user uploads. Re-
 // decode as UTF-8 when the result round-trips back to the original
 // bytes; otherwise the source was genuine latin1 and we leave it alone.
