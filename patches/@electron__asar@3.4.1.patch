@@ -1,0 +1,20 @@
+diff --git a/lib/crawlfs.js b/lib/crawlfs.js
+index bc614aba8e5bd1a59df20d2e4b82287f4d0dd506..b6de51e0b86f0b193b8e1c6745a5e409d94bb481 100644
+--- a/lib/crawlfs.js
++++ b/lib/crawlfs.js
+@@ -28,11 +28,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.determineFileType = determineFileType;
+ exports.crawl = crawl;
+-const util_1 = require("util");
+ const glob_1 = require("glob");
+ const wrapped_fs_1 = __importDefault(require("./wrapped-fs"));
+ const path = __importStar(require("path"));
+-const glob = (0, util_1.promisify)(glob_1.glob);
++// glob >= 9 returns a promise and ignores a callback, so promisify() never
++// resolves. Call it directly, keep backslash paths literal on Windows, and sort
++// the result as glob 7 did, the same as @electron/asar 4 does.
++const glob = async (pattern, options) => (await (0, glob_1.glob)(pattern, { windowsPathsNoEscape: true, ...options })).sort();
+ async function determineFileType(filename) {
+     const stat = await wrapped_fs_1.default.lstat(filename);
+     if (stat.isFile()) {

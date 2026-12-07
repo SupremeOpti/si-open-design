@@ -5,12 +5,24 @@ packages:
   - e2e
 
 # Dependency settings live here; pnpm 10.33+ no longer reads package.json "pnpm".
+# pnpm rewrites this block in key order when it commits a patch, so keep it sorted.
 overrides:
+  # minimatch advisories are fixed in 11.0.8+. Only these two consumers sit in the
+  # vulnerable >=7 range; both use Minimatch#match/#negate/#set, which 11 keeps.
+  "@electron/universal>minimatch": ^11.0.8
+  app-builder-lib>minimatch: ^11.0.8
+  # @electron/asar 3.4.1 (pinned exactly by app-builder-lib) and rimraf 2 (via
+  # temp/electron-winstaller) still declare glob ^7; the advisory for glob is fixed
+  # only in 14.0.6+. asar is patched below to call glob 14's promise API; rimraf 2
+  # only calls glob() for patterns with magic, which temp never passes.
+  glob: ^14.0.6
   # app-builder-lib and node-gyp still declare tar ^7, which carries advisories
   # fixed only in tar 8. Both call the promise API (tar.extract / tar.create with
   # file, cwd, strip) that tar 8 keeps; node-gyp's streaming path is unreachable
   # because tools-pack sets npmRebuild and nodeGypRebuild to false.
   tar: ^8.0.2
+patchedDependencies:
+  "@electron/asar@3.4.1": patches/@electron__asar@3.4.1.patch
 onlyBuiltDependencies:
   - better-sqlite3
   - electron
