@@ -89,6 +89,10 @@ function resolveElectronVersion(workspaceRoot: string): string {
 
 function resolveElectronDistPath(workspaceRoot: string): string {
   const require = createRequire(join(workspaceRoot, "apps/desktop/package.json"));
+  // electron >= 42 no longer downloads its binary in a postinstall script; loading
+  // the package downloads it on demand, so `dist` exists before electron-builder
+  // reads it through `electronDist`.
+  require("electron");
   const electronEntry = require.resolve("electron");
   return join(path.dirname(electronEntry), "dist");
 }
