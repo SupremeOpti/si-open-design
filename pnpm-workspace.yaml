@@ -3,3 +3,15 @@ packages:
   - apps/*
   - tools/*
   - e2e
+
+# Dependency settings live here; pnpm 10.33+ no longer reads package.json "pnpm".
+overrides:
+  # app-builder-lib and node-gyp still declare tar ^7, which carries advisories
+  # fixed only in tar 8. Both call the promise API (tar.extract / tar.create with
+  # file, cwd, strip) that tar 8 keeps; node-gyp's streaming path is unreachable
+  # because tools-pack sets npmRebuild and nodeGypRebuild to false.
+  tar: ^8.0.2
+onlyBuiltDependencies:
+  - better-sqlite3
+  - electron
+  - esbuild
