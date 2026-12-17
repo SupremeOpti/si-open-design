@@ -11,6 +11,10 @@ overrides:
   # vulnerable >=7 range; both use Minimatch#match/#negate/#set, which 11 keeps.
   "@electron/universal>minimatch": ^11.0.8
   app-builder-lib>minimatch: ^11.0.8
+  # semver 7 ReDoS is fixed in 7.8.6. app-builder-lib pins ~7.7.3, and pnpm dedupes
+  # the other electron-builder dependents (caret ranges) onto that copy; 7.8 is a
+  # minor release with no API removals.
+  app-builder-lib>semver: ^7.8.6
   # css-what advisories are fixed in 8.1.0+, which is ESM-only. Its only consumer
   # here is css-select 6 (via svgo, via astro), whose ESM build imports the same
   # parse/isTraversal/SelectorType/AttributeAction exports that css-what 8 keeps.
