@@ -15,8 +15,13 @@ overrides:
   # the other electron-builder dependents (caret ranges) onto that copy; 7.8 is a
   # minor release with no API removals.
   app-builder-lib>semver: ^7.8.6
+  # domutils advisories (quadratic time and stack overflows on deep documents) are
+  # fixed in 4.1.0+, which css-select 6 (via svgo, via astro) cannot take. css-select
+  # 7 depends on domutils ^4 and css-what ^8; svgo is ESM and passes its own DOM
+  # adapter, using only is/selectAll/selectOne, which 7 keeps.
+  css-select: ^7.0.0
   # css-what advisories are fixed in 8.1.0+, which is ESM-only. Its only consumer
-  # here is css-select 6 (via svgo, via astro), whose ESM build imports the same
+  # here is css-select (via svgo, via astro), whose ESM build imports the same
   # parse/isTraversal/SelectorType/AttributeAction exports that css-what 8 keeps.
   css-what: ^8.1.0
   # @electron/asar 3.4.1 (pinned exactly by app-builder-lib) and rimraf 2 (via
